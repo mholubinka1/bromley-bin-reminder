@@ -22,8 +22,8 @@ publishes `:dev`. Add `docker/setup-buildx-action@v4` and a Docker Hub registry 
 - [x] Given a push to `main`, when the image tag script runs, then it prints `latest`.
 - [x] Given a push to a branch named `dependabot/uv/filelock-4.3.0`, when the image tag script runs, then it prints `dependabot`.
 - [x] Given a push to any other branch, including `main-fix` and `feature/dependabot-config`, when the image tag script runs, then it prints `dev`.
-- [ ] Given the workflow on this branch, when it is pushed, then the job runs on `ubuntu-24.04-arm` under the same job name, with no `Docker info` step, and pushes `:dev` as `arm64`.
-- [ ] Given a branch build has already filled `:buildcache`, when the branch is pushed again, then the build reuses cached layers and finishes within the 15-minute retry timeout.
+- [x] Given the workflow on this branch, when it is pushed, then the job runs on `ubuntu-24.04-arm` under the same job name, with no `Docker info` step, and pushes `:dev` as `arm64`.
+- [x] Given a branch build has already filled `:buildcache`, when the branch is pushed again, then the build reuses cached layers and finishes within the 15-minute retry timeout.
 
 ---
 
@@ -50,8 +50,8 @@ superseded branch runs. Give the job `contents: read` and `actions: read`, and a
 - [x] Given newer runs, or older runs that have completed, when the wait script runs, then it ignores them.
 - [x] Given a failed `gh` call or an empty answer, when the wait script polls, then it treats the result as not yet clear and retries.
 - [x] Given an older run that never finishes, when the limit is reached, then the wait script exits 1 with an `::error::` naming that run.
-- [ ] Given the workflow, when it runs on main by push or by manual start, then the wait step runs before the push. On a branch the wait step is skipped. Main runs are keyed on the commit and never cancelled; superseded branch runs are cancelled.
-- [ ] Given this branch, when it is started by hand with `gh workflow run --ref chore/hosted-arm-runner`, then it builds and pushes `:dev`.
+- [x] Given the workflow, when it runs on main by push or by manual start, then the wait step runs before the push. On a branch the wait step is skipped. Main runs are keyed on the commit and never cancelled; superseded branch runs are cancelled.
+- [x] Given this branch, when it is started by hand with `gh workflow run --ref chore/hosted-arm-runner`, then it builds and pushes `:dev`.
 
 ---
 
