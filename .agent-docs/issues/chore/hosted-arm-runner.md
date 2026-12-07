@@ -45,11 +45,11 @@ superseded branch runs. Give the job `contents: read` and `actions: read`, and a
 
 ### Acceptance criteria
 
-- [ ] Given no older unfinished main run, when the wait script runs, then it exits 0 at once.
-- [ ] Given an older main run still in progress, when it finishes on a later poll, then the wait script exits 0 only after that poll.
-- [ ] Given newer runs, or older runs that have completed, when the wait script runs, then it ignores them.
-- [ ] Given a failed `gh` call or an empty answer, when the wait script polls, then it treats the result as not yet clear and retries.
-- [ ] Given an older run that never finishes, when the limit is reached, then the wait script exits 1 with an `::error::` naming that run.
+- [x] Given no older unfinished main run, when the wait script runs, then it exits 0 at once.
+- [x] Given an older main run still in progress, when it finishes on a later poll, then the wait script exits 0 only after that poll.
+- [x] Given newer runs, or older runs that have completed, when the wait script runs, then it ignores them.
+- [x] Given a failed `gh` call or an empty answer, when the wait script polls, then it treats the result as not yet clear and retries.
+- [x] Given an older run that never finishes, when the limit is reached, then the wait script exits 1 with an `::error::` naming that run.
 - [ ] Given the workflow, when it runs on main by push or by manual start, then the wait step runs before the push. On a branch the wait step is skipped. Main runs are keyed on the commit and never cancelled; superseded branch runs are cancelled.
 - [ ] Given this branch, when it is started by hand with `gh workflow run --ref chore/hosted-arm-runner`, then it builds and pushes `:dev`.
 

@@ -4,6 +4,15 @@ on:
   push:
     branches:
       - '**'
+  # Republish without a code change, e.g. for a patched base image. On a branch it
+  # builds and pushes that branch's tag; only main publishes :latest.
+  workflow_dispatch:
+
+# Main runs are keyed on the commit and never cancelled, so every merge publishes; the
+# wait step below keeps their pushes in merge order. Superseded branch runs are cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   ARM64_App_Image_Build_and_Push:
@@ -11,6 +20,9 @@ jobs:
     # See .agent-docs/specs/chore/hosted-arm-runner.md, including what going back to
     # a self-hosted runner involves.
     runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      actions: read
     env:
       DOCKER_REGISTRY: docker.io
       DOCKER_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/bromley-bin-reminder
@@ -36,6 +48,19 @@ jobs:
       # no local layer cache, so without it every build reinstalls Firefox.
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
+
+      # Hosted runners run main builds in parallel; an older, slower run must not push
+      # :latest after a newer one. Fails closed after 30 minutes, so nothing is pushed.
+      # Known limits: re-running a superseded main run still overwrites :latest, and only
+      # the newest 100 main runs are checked.
+      - name: Wait for older main runs
+        if: >-
+          success() && github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        timeout-minutes: 35
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait-for-older-main-runs.sh
 
       - name: Docker Login and Build/Push
         if: success()
