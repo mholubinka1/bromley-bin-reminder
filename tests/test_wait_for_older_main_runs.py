@@ -25,6 +25,22 @@ if [ -e "$dir/$n.fail" ]; then echo "HTTP 502" >&2; exit 1; fi
 cat "$dir/$n.json"
 """
 
+# A clock that starts at 0 and moves on one second each time it is read. The script reads
+# it once for its deadline and once after each unclear check, so a limit of N seconds is
+# reached on exactly the Nth check.
+FAKE_DATE = """#!/usr/bin/env bash
+file="$(dirname "$0")/clock"
+now=$(cat "$file" 2>/dev/null || echo 0)
+echo $(( now + 1 )) > "$file"
+echo "$now"
+"""
+
+
+def install(bin_dir: Path, name: str, script: str) -> None:
+    command = bin_dir / name
+    command.write_text(script)
+    command.chmod(0o755)
+
 
 def run(run_id: int, status: str) -> dict[str, object]:
     return {"id": run_id, "status": status}
@@ -38,9 +54,8 @@ class FakeGitHub:
     def __init__(self, bin_dir: Path) -> None:
         self.answers = bin_dir / "answers"
         self.answers.mkdir(parents=True)
-        gh = bin_dir / "gh"
-        gh.write_text(FAKE_GH)
-        gh.chmod(0o755)
+        install(bin_dir, "gh", FAKE_GH)
+        install(bin_dir, "date", FAKE_DATE)
         self.bin_dir = bin_dir
         self._next = 1
 
@@ -187,6 +202,7 @@ def test_a_main_run_gives_up_and_names_the_runs_it_waited_for_at_the_limit(
 
     # Then it exits 1 with an error naming both runs, so nothing is pushed
     assert result.returncode == 1
+    assert github.calls == 1
     assert "::error::" in result.stdout
     assert "499" in result.stdout
     assert "498" in result.stdout
@@ -199,11 +215,12 @@ def test_a_check_that_stops_succeeding_is_named_as_the_cause_at_the_limit(
     github.answers_with(runs_answer(run(OWN_RUN_ID, "in_progress"), run(499, "queued")))
     github.fails()
 
-    # When the wait script reaches its limit
-    result = wait_for_older_main_runs(github, limit_seconds="1")
+    # When the wait script reaches its limit on the second, failing check
+    result = wait_for_older_main_runs(github, limit_seconds="2")
 
     # Then it exits 1 and blames the failing check, not the run it last saw
     assert result.returncode == 1
+    assert github.calls == 2
     assert "::error::" in result.stdout
     assert "did not succeed" in result.stdout
     assert "499" not in result.stdout

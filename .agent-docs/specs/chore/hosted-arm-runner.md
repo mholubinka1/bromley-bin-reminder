@@ -70,10 +70,13 @@ local Docker cache, stay fast.
   - Adds `workflow_dispatch:` with no inputs. The `push` trigger on all branches is
     unchanged. There is still no `pull_request` trigger: it would build every PR twice, and
     every PR here comes from a branch in this repo.
-  - Concurrency keyed on the commit SHA for main and on the ref for branches. Main runs are
-    never cancelled; superseded branch runs are. A single shared group with
+  - Concurrency keyed on the run id for main and on the ref for branches. Each main run has
+    a group of its own, so none is ever cancelled or held pending, and the wait script alone
+    orders their pushes; superseded branch runs are cancelled. A single shared group with
     `cancel-in-progress: false` was rejected because GitHub keeps only one pending run per
     group, so the middle of three quick merges would be cancelled and never published.
+    Keying on the commit was rejected for the same reason: three runs of one commit (a push
+    and two manual runs) would cancel the middle one.
   - Job permissions `contents: read` and `actions: read`; the wait script needs the latter.
   - The wait step runs before the login/build/push step, only when the ref is main and the
     event is `push` or `workflow_dispatch`, with `GH_TOKEN: ${{ github.token }}` and a step

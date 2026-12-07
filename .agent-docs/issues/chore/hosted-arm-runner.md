@@ -39,7 +39,7 @@ publishes `:dev`. Add `docker/setup-buildx-action@v4` and a Docker Hub registry 
 
 Add a fail-closed script in `.github/scripts/` that waits until every older, unfinished main
 run of this workflow has finished, and run it before the push on main (push or manual start).
-Key concurrency on the commit for main and on the ref for branches, cancelling only
+Key concurrency on the run for main and on the ref for branches, cancelling only
 superseded branch runs. Give the job `contents: read` and `actions: read`, and add a
 `workflow_dispatch` trigger with no inputs.
 
@@ -50,7 +50,7 @@ superseded branch runs. Give the job `contents: read` and `actions: read`, and a
 - [x] Given newer runs, or older runs that have completed, when the wait script runs, then it ignores them.
 - [x] Given a failed `gh` call or an empty answer, when the wait script polls, then it treats the result as not yet clear and retries.
 - [x] Given an older run that never finishes, when the limit is reached, then the wait script exits 1 with an `::error::` naming that run.
-- [x] Given the workflow, when it runs on main by push or by manual start, then the wait step runs before the push. On a branch the wait step is skipped. Main runs are keyed on the commit and never cancelled; superseded branch runs are cancelled.
+- [x] Given the workflow, when it runs on main by push or by manual start, then the wait step runs before the push. On a branch the wait step is skipped. Main runs each have their own group and are never cancelled; superseded branch runs are cancelled.
 - [x] Given this branch, when it is started by hand with `gh workflow run --ref chore/hosted-arm-runner`, then it builds and pushes `:dev`.
 
 ---

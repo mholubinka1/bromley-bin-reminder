@@ -8,10 +8,11 @@ on:
   # builds and pushes that branch's tag; only main publishes :latest.
   workflow_dispatch:
 
-# Main runs are keyed on the commit and never cancelled, so every merge publishes; the
-# wait step below keeps their pushes in merge order. Superseded branch runs are cancelled.
+# Each main run has a group of its own, so none is ever cancelled or held pending behind
+# another; the wait step below alone keeps their pushes in merge order. Superseded branch
+# runs are cancelled.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
