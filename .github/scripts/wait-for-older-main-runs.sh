@@ -13,12 +13,16 @@ older_unfinished_runs() {
     '[.workflow_runs[] | select(.id < $own and .status != "completed") | .id] | join(" ")'
 }
 
-waiting_for="the run list (the check never succeeded)"
+failed_check="the run list (the last check did not succeed)"
+waiting_for="$failed_check"
 
 # A failed or unreadable check is never taken as clear: it is retried on the next poll.
 is_clear() {
   local waiting
-  waiting="$(older_unfinished_runs)" || return 1
+  if ! waiting="$(older_unfinished_runs)"; then
+    waiting_for="$failed_check"
+    return 1
+  fi
   [[ -z "$waiting" ]] && return 0
   waiting_for="older main runs: $waiting"
   return 1

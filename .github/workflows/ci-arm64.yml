@@ -70,6 +70,9 @@ jobs:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           TAG: ${{ steps.prepare.outputs.docker_image }}:${{ steps.tag.outputs.tag }}
           CACHE_REF: ${{ steps.prepare.outputs.docker_image }}:buildcache
+          # A manual run is a deliberate rebuild (e.g. for patched Firefox packages), so
+          # it ignores cached layers; it still writes a fresh cache.
+          NO_CACHE: ${{ github.event_name == 'workflow_dispatch' && '--no-cache' || '' }}
         with:
           max_attempts: 3
           retry_wait_seconds: 15
@@ -80,7 +83,7 @@ jobs:
             # Build from the local checkout rather than a remote git#{sha} context — the
             # remote-fetch path build-push-action used previously was the confirmed root
             # cause of a transient CI failure in an earlier repo hardened with this pattern.
-            docker buildx build --push --tag "$TAG" \
+            docker buildx build --push --tag "$TAG" $NO_CACHE \
               --cache-from "type=registry,ref=$CACHE_REF" \
               --cache-to "type=registry,ref=$CACHE_REF,mode=max" \
               .

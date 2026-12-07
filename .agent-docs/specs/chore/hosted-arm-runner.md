@@ -85,6 +85,8 @@ local Docker cache, stay fast.
     `nick-fields/retry`, which doesn't get the cache tokens, so it would need another
     third-party action to expose them. The registry cache reuses the existing Docker Hub login.
     Watchtower follows `:latest` only, so it ignores `:buildcache`.
+  - A manual run builds with `--no-cache`, so a rebuild for patched packages reinstalls
+    them rather than reusing the cached `apt-get` layer; it still writes a fresh cache.
   - The retry step's `timeout_minutes` goes from 5 to 15 to allow for a build with an empty
     cache.
   - The `Docker info` step is removed. It printed the runner's Docker state, which is not
@@ -127,6 +129,9 @@ Known limits of the merge-order fix:
   the older runs it waits for have all finished by then.
 - Only the newest 100 main runs are checked. An unfinished run older than that would be
   missed; in practice main runs finish within minutes.
+- The 30 minute limit is shorter than an older run's worst case (its own wait plus three
+  15 minute build attempts). A newer run that gives up pushes nothing; the next commit or a
+  manual run publishes it.
 
 Going back to the Pi is not a one-line change. It means registering a new self-hosted runner
 and setting `runs-on` back, and the Pi then needs `gh` and `jq` for the wait step and

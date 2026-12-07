@@ -190,3 +190,20 @@ def test_a_main_run_gives_up_and_names_the_runs_it_waited_for_at_the_limit(
     assert "::error::" in result.stdout
     assert "499" in result.stdout
     assert "498" in result.stdout
+
+
+def test_a_check_that_stops_succeeding_is_named_as_the_cause_at_the_limit(
+    github: FakeGitHub,
+) -> None:
+    # Given an older main run is seen once, then every check fails
+    github.answers_with(runs_answer(run(OWN_RUN_ID, "in_progress"), run(499, "queued")))
+    github.fails()
+
+    # When the wait script reaches its limit
+    result = wait_for_older_main_runs(github, limit_seconds="1")
+
+    # Then it exits 1 and blames the failing check, not the run it last saw
+    assert result.returncode == 1
+    assert "::error::" in result.stdout
+    assert "did not succeed" in result.stdout
+    assert "499" not in result.stdout
