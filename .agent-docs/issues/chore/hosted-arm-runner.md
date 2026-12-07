@@ -1,3 +1,5 @@
+> Work complete — PR ready to merge.
+
 # Issues: chore/hosted-arm-runner
 
 ## Build on hosted ARM with the new tag mapping and layer cache
