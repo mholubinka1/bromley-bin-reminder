@@ -1,4 +1,4 @@
-> Work complete — PR ready to merge.
+> Work complete — all slices verified; the Pi's self-hosted runner was removed on 2026-12-10.
 
 # Issues: chore/hosted-arm-runner
 
@@ -73,8 +73,20 @@ merge, not during the BDD loop.
 
 ### Acceptance criteria
 
-- [ ] Given the PR is merged, when a manual run on main finishes, then the wait step is clear and `:latest` has a new digest, a new push time and architecture `arm64`.
-- [ ] Given the new `:latest`, when it is deployed on `pi@pi-desktop`, then the running container's image digest matches the registry digest.
-- [ ] Given the deployed container, when the next 18:00 Reminder run happens, then the logs show no `ERROR`, `Traceback` or `CRITICAL` since the restart.
+- [x] Given the PR is merged, when a manual run on main finishes, then the wait step is clear and `:latest` has a new digest, a new push time and architecture `arm64`.
+- [x] Given the new `:latest`, when it is deployed on `pi@pi-desktop`, then the running container's image digest matches the registry digest.
+- [x] Given the deployed container, when the next 18:00 Reminder run happens, then the logs show no `ERROR`, `Traceback` or `CRITICAL` since the restart.
+
+### Verification
+
+- The merge's push run (47887250157), rather than a manual run, published the first hosted
+  `:latest` on 2026-12-07: wait step clear, digest `sha256:fc084d3e…`, architecture `arm64`.
+  No manual run was needed.
+- Deployed on the Pi on 2026-12-07 at 19:59 UTC; the running container's digest matched the
+  registry.
+- The 18:00 Reminder runs on 2026-12-08 and 2026-12-09 rendered the WasteWorks page and found
+  5 collections, with no `ERROR`, `Traceback` or `CRITICAL` in the logs.
+- The self-hosted runner was unregistered and removed from the Pi on 2026-12-10, freeing about
+  139 MiB of RAM and 1.6 GB of disk.
 
 ---
