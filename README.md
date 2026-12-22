@@ -38,7 +38,7 @@ No notice is sent for a household without Garden Waste, or while the page shows 
 - `next.bins` holds the Services collected on that date, named as on the page.
 - `next` is `null` if the page was read but shows no collection today or later.
 
-The endpoint answers 503 if the page has not been read since the application started, and 404 for any other path. A request never reads the page: the answer comes from what the last scheduled reminder run read, so it can be up to a day old, or older if reads have been failing. A failed read leaves the previous answer in place.
+The endpoint answers 503 if the page has not been read successfully since the application started, and 404 for any other path. A request never reads the page: the application reads it when it starts and on each scheduled reminder run, and answers from the last successful read, so the answer can be up to a day old, or older if reads have been failing. A failed read leaves the previous answer in place. After a restart the endpoint answers 503 until the read at start-up finishes, normally under a minute.
 
 There is no login: anyone on your home network can read the answer. It holds no address or WasteWorks link.
 

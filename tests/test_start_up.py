@@ -6,11 +6,13 @@ from datetime import datetime
 from http.server import HTTPServer
 
 import pytest
+from collection import WasteCollection
 from common.settings import parse_settings
 from main import start_up
 from schedule import Scheduler
 from support import (
     FRIDAY_EVENING,
+    FailingScraper,
     FakeScraper,
     RecordingChannel,
     a_collection,
@@ -84,5 +86,82 @@ def test_reminders_are_still_scheduled_when_the_port_is_already_in_use(
     errors = [r.getMessage() for r in app_log.records if r.levelno == logging.ERROR]
     assert errors == [
         f"Could not open port {port_in_use}: continuing without the collections endpoint."
+    ]
+    assert len(scheduler.get_jobs()) == 2
+
+
+def test_dashboard_has_an_answer_once_the_bin_reminder_has_started() -> None:
+    # Given food waste is collected tomorrow
+    sent: list[str] = []
+    channel = RecordingChannel("email", sent)
+
+    # When the bin reminder starts, and no reminder run has happened
+    server = start_up(
+        Scheduler(),
+        FakeScraper([a_collection("Food Waste", day=3)]),
+        [channel],
+        parse_settings(yaml_settings()),
+        friday_evening,
+        SPARE_PORT,
+    )
+
+    # Then the dashboard gets the next collection, and nothing has been sent
+    with closing(server) as endpoint:
+        assert ask(endpoint).json["next"] == {
+            "date": "2026-10-03",
+            "bins": ["Food Waste"],
+        }
+    assert sent == []
+    assert channel.renewals == []
+
+
+def test_reminder_runs_are_scheduled_before_the_page_is_read() -> None:
+    # Given a page whose read notes how many runs are scheduled at that moment
+    scheduler = Scheduler()
+    runs_scheduled_at_read: list[int] = []
+
+    class SchedulerWatchingScraper(FakeScraper):
+        def get_upcoming_collections(self) -> list[WasteCollection]:
+            runs_scheduled_at_read.append(len(scheduler.get_jobs()))
+            return super().get_upcoming_collections()
+
+    # When the bin reminder starts
+    server = start_up(
+        scheduler,
+        SchedulerWatchingScraper([]),
+        [RecordingChannel("email", [])],
+        parse_settings(yaml_settings()),
+        friday_evening,
+        SPARE_PORT,
+    )
+
+    # Then the page is read once, with the daily and weekly runs already scheduled
+    with closing(server):
+        assert runs_scheduled_at_read == [2]
+
+
+def test_reminders_are_still_scheduled_when_the_page_cannot_be_read_at_start_up(
+    app_log: pytest.LogCaptureFixture,
+) -> None:
+    # Given a WasteWorks page that cannot be read
+    scheduler = Scheduler()
+
+    # When the bin reminder starts
+    server = start_up(
+        scheduler,
+        FailingScraper(),
+        [RecordingChannel("email", [])],
+        parse_settings(yaml_settings()),
+        friday_evening,
+        SPARE_PORT,
+    )
+
+    # Then the error is logged, the runs are scheduled and the dashboard is told to wait
+    with closing(server) as endpoint:
+        assert ask(endpoint).status == 503
+    errors = [r.getMessage() for r in app_log.records if r.levelno == logging.ERROR]
+    assert errors == [
+        "Could not read the WasteWorks page at start-up: "
+        "the next reminder run will try again."
     ]
     assert len(scheduler.get_jobs()) == 2

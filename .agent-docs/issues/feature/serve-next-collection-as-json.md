@@ -43,10 +43,10 @@ After the endpoint is started and the Reminder runs are scheduled, start-up read
 
 ### Acceptance criteria
 
-- [ ] Given the page can be read, when the bin reminder has started and no Reminder run has happened, then the endpoint answers 200 with the next collection.
-- [ ] Given the bin reminder is starting, when the page is read, then the Reminder runs are already scheduled.
-- [ ] Given the page cannot be read, when the bin reminder starts, then the error is logged and the Reminder runs are still scheduled.
-- [ ] Given a collection is due tomorrow, when the bin reminder reads the page at start-up, then nothing is sent.
+- [x] Given the page can be read, when the bin reminder has started and no Reminder run has happened, then the endpoint answers 200 with the next collection.
+- [x] Given the bin reminder is starting, when the page is read, then the Reminder runs are already scheduled.
+- [x] Given the page cannot be read, when the bin reminder starts, then the error is logged and the Reminder runs are still scheduled.
+- [x] Given a collection is due tomorrow, when the bin reminder reads the page at start-up, then nothing is sent.
 
 ---
 

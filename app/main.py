@@ -46,6 +46,14 @@ def start_up(
             f"Could not open port {port}: continuing without the collections endpoint."
         )
     schedule_reminder_runs(scheduler, latest, channels, settings, clock)
+    # after scheduling: a read that crosses the reminder time must not skip that run
+    try:
+        latest.get_upcoming_collections()
+    except Exception:
+        logger.exception(
+            "Could not read the WasteWorks page at start-up: "
+            "the next reminder run will try again."
+        )
     return server
 
 
