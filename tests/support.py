@@ -1,9 +1,16 @@
 import email
+import json
+import os
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from email.message import Message
 from html.parser import HTMLParser
+from http.client import HTTPConnection
+from http.server import HTTPServer
+from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
 from zoneinfo import ZoneInfo
@@ -14,6 +21,17 @@ from subscription import GardenWasteSubscription
 
 LONDON = ZoneInfo("Europe/London")
 FRIDAY_EVENING = datetime(2026, 10, 2, 18, 0, tzinfo=LONDON)
+SPARE_PORT = 0  # the operating system picks a free one
+LONG_ENOUGH_TO_RESTART_SECONDS = 0.5
+
+
+def friday_evening() -> datetime:
+    return FRIDAY_EVENING
+
+
+def change_config(config_file: Path) -> None:
+    """Make a config file look changed since it was last checked."""
+    os.utime(config_file, (1, config_file.stat().st_mtime + 10))
 
 
 def a_collection(service_name: str, day: int = 3) -> WasteCollection:
@@ -224,3 +242,40 @@ class FixturePageSource:
 
     def render(self, url: str) -> str:
         return self._html
+
+
+@dataclass
+class HttpAnswer:
+    status: int
+    content_type: str | None
+    body: bytes
+
+    @property
+    def json(self) -> Any:
+        return json.loads(self.body)
+
+
+def ask(server: HTTPServer, path: str = "/collections.json") -> HttpAnswer:
+    """Make a real HTTP request to a server running on this machine."""
+    connection = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+    try:
+        connection.request("GET", path)
+        response = connection.getresponse()
+        return HttpAnswer(
+            status=response.status,
+            content_type=response.getheader("Content-Type"),
+            body=response.read(),
+        )
+    finally:
+        connection.close()
+
+
+@contextmanager
+def closing(server: HTTPServer | None) -> Iterator[HTTPServer]:
+    """Stop a started server when the test has finished with it."""
+    assert server is not None
+    try:
+        yield server
+    finally:
+        server.shutdown()
+        server.server_close()

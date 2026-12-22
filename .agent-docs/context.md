@@ -36,6 +36,14 @@ _Avoid_: expiry warning, renewal reminder
 One scheduled execution for a single Period: scrape the WasteWorks page, select that Period's Waste Collections, and send the Reminder when there are any. The Week run also checks the Garden Waste subscription and may send a Renewal notice. A failed run is logged and never stops later runs.
 _Avoid_: job, task
 
+**Next collection**:
+The earliest date, today or later, with a Waste Collection, and the Services collected then.
+_Avoid_: next bin day, upcoming collection
+
+**Collections endpoint**:
+The read-only HTTP endpoint, `GET /collections.json`, that serves the Next collection as JSON to other programs on the home network.
+_Avoid_: API, web server
+
 **Channel**:
 A delivery route for Reminders and Renewal notices: email (SMTP) or ntfy. Email is always configured; ntfy is optional. Channels are independent — one failing does not block the other.
 _Avoid_: transport, medium

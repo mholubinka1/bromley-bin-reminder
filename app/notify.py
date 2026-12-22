@@ -22,6 +22,7 @@ from subscription import GardenWasteSubscription
 logger: Logger = getLogger(APP_LOGGER_NAME)
 
 NTFY_TIMEOUT_SECONDS = 10
+SMTP_TIMEOUT_SECONDS = 60
 
 
 class SMTPClient:
@@ -41,12 +42,23 @@ class SMTPClient:
     def send_mail(
         self, sender: str, receivers: str | list[str], message: MIMEMultipart
     ) -> None:
-        client = SMTP(self._server, self._port)
-        client.starttls()
-        if not is_null_or_empty(self._password):
-            client.login(str(self._username), str(self._password))
-        client.sendmail(sender, receivers, message.as_string())
-        client.quit()
+        client = SMTP(self._server, self._port, timeout=SMTP_TIMEOUT_SECONDS)
+        try:
+            client.starttls()
+            if not is_null_or_empty(self._password):
+                client.login(str(self._username), str(self._password))
+            client.sendmail(sender, receivers, message.as_string())
+            # the server has accepted the email: raising if it then ends the session
+            # badly would make the caller's retry send it again
+            try:
+                client.quit()
+            except OSError:
+                logger.warning(
+                    "The mail server accepted the e-mail but ended the session badly.",
+                    exc_info=True,
+                )
+        finally:
+            client.close()
 
 
 class NtfyClient:
