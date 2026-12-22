@@ -1,5 +1,6 @@
 import logging
 import socket
+from datetime import timedelta
 from threading import Lock
 
 import pytest
@@ -7,7 +8,9 @@ from collection import WasteCollection
 from common.settings import parse_settings
 from main import start_up
 from schedule import Scheduler
+from subscription import GardenWasteSubscription
 from support import (
+    FRIDAY_EVENING,
     SPARE_PORT,
     FailingScraper,
     FakeScraper,
@@ -155,3 +158,30 @@ def test_reminders_are_still_scheduled_when_the_page_cannot_be_read_at_start_up(
         )
     ]
     assert len(scheduler.get_jobs()) == 2
+
+
+def test_weekly_run_still_sends_the_garden_waste_renewal_notice() -> None:
+    # Given a started bin reminder, and a Garden Waste subscription due for renewal
+    subscription = GardenWasteSubscription(
+        renewal_date=FRIDAY_EVENING + timedelta(days=7),
+        subscription_text="£80.00 per year (1 bin)",
+    )
+    channel = RecordingChannel("email", [])
+    scheduler = Scheduler()
+    server = start_up(
+        scheduler,
+        FakeScraper([], subscription),
+        [channel],
+        parse_settings(yaml_settings()),
+        friday_evening,
+        SPARE_PORT,
+        Lock(),
+    )
+
+    # When the weekly reminder run happens
+    with closing(server):
+        _, weekly = scheduler.get_jobs()
+        weekly.run()
+
+    # Then the renewal notice is sent
+    assert channel.renewals == [(subscription, FRIDAY_EVENING)]

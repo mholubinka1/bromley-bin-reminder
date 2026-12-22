@@ -1,5 +1,6 @@
 import email
 import json
+import os
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -9,6 +10,7 @@ from email.message import Message
 from html.parser import HTMLParser
 from http.client import HTTPConnection
 from http.server import HTTPServer
+from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
 from zoneinfo import ZoneInfo
@@ -25,6 +27,11 @@ LONG_ENOUGH_TO_RESTART_SECONDS = 0.5
 
 def friday_evening() -> datetime:
     return FRIDAY_EVENING
+
+
+def change_config(config_file: Path) -> None:
+    """Make a config file look changed since it was last checked."""
+    os.utime(config_file, (1, config_file.stat().st_mtime + 10))
 
 
 def a_collection(service_name: str, day: int = 3) -> WasteCollection:

@@ -44,6 +44,10 @@ There is no login: anyone on your home network can read the answer. It holds no 
 
 ## Application Setup
 
+### Configuration Changes
+
+Saving the config file restarts the application, so that the change applies. If a page read or a reminder run is in progress, the restart waits for it to finish: normally under a minute, but about 25 minutes or more if the WasteWorks page is not responding.
+
 ### Logging
 
 Logs are written to stdout and to a rotating file, `bin-reminder.log` (5 MB per file, 5 backups), in the directory named by the `LOG_DIR` environment variable (default `/logs`). Mount a host directory there to keep the logs, for example `/mnt/media/pi-media/containers/bin-reminder/log:/logs` in `docker-compose.yml`. The directory must be writable by the container user (`sel_user`); if the log file cannot be opened, the app logs to stdout only and prints a warning to stderr.

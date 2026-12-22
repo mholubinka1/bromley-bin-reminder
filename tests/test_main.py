@@ -9,7 +9,12 @@ import main
 import pytest
 import yaml
 from schedule import default_scheduler
-from support import LONG_ENOUGH_TO_RESTART_SECONDS, a_wasteworks_page, yaml_settings
+from support import (
+    LONG_ENOUGH_TO_RESTART_SECONDS,
+    a_wasteworks_page,
+    change_config,
+    yaml_settings,
+)
 
 START_UP_READ = 1
 REMINDER_RUN_READ = 2
@@ -32,7 +37,7 @@ def test_config_change_while_the_app_reads_the_page_restarts_it_after_the_read(
         def render(self, url: str) -> str:
             self.reads += 1
             if self.reads == read_in_progress:
-                os.utime(config_file, (1, config_file.stat().st_mtime + 10))
+                change_config(config_file)
                 restarted.wait(LONG_ENOUGH_TO_RESTART_SECONDS)
                 events.append("read finished")
             return a_wasteworks_page()

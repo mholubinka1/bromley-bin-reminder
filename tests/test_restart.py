@@ -18,6 +18,7 @@ from support import (
     FakeScraper,
     RecordingChannel,
     a_collection,
+    change_config,
     closing,
     friday_evening,
     yaml_settings,
@@ -52,7 +53,7 @@ class WatchedConfig:
         Thread(target=poller.poll, daemon=True).start()
 
     def change(self) -> None:
-        os.utime(self._path, (1, self._path.stat().st_mtime + 10))
+        change_config(self._path)
 
     def wait_for_restart(self, seconds: float = 5) -> bool:
         return self._restarted.wait(seconds)
