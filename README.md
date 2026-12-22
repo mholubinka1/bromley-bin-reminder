@@ -36,6 +36,7 @@ No notice is sent for a household without Garden Waste, or while the page shows 
 - `fetched_at` is when the WasteWorks page was last read successfully.
 - `next.date` is the earliest collection date that is today or later, in the configured timezone.
 - `next.bins` holds the Services collected on that date, named as on the page.
+- `next.bins` can be incomplete after a collection day, until the page is next read: the page shows only one date for each Service, so a Service whose date has passed is left out until its new date is read. Compare `fetched_at` with the last collection date to recognise this.
 - `next` is `null` if the page was read but shows no collection today or later.
 
 The endpoint answers 503 if the page has not been read successfully since the application started, and 404 for any other path. A request never reads the page: the application reads it when it starts and on each scheduled reminder run, and answers from the last successful read, so the answer can be up to a day old, or older if reads have been failing. A failed read leaves the previous answer in place. After a restart the endpoint answers 503 until a read succeeds: normally the one at start-up, in under a minute, but if that fails, the next successful reminder run.

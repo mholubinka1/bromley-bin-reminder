@@ -56,6 +56,9 @@ work as they do now, whatever happens to the endpoint.
 - **`next.date`** is the earliest collection date that is today or later, in the configured timezone.
 - **`next.bins`** holds every Service collected on that date, in the page's order and with the page's own names.
   Shortening them is the dashboard's job.
+- **`next.bins` can be incomplete** between a collection day passing and the next successful read. The page shows one date
+  for each Service, so a Service whose date has passed is left out until its new date is read, even if it is collected
+  on `next.date` too. This is accepted: the page is not read more often, and `fetched_at` lets a client recognise it.
 - **`next` is null** when the page was read but holds no collection dated today or later.
 
 | Request | Answer |
@@ -170,7 +173,12 @@ scheduler, source, channels, settings, clock, port and restart lock.
 
 - **How fresh it is.** The page is read once an evening and at start-up. A change the council makes, such as a Christmas
   date, shows after the next read.
+- **What the page shows on a collection day is not known.** If it still shows that day at the evening read, `next.bins` can
+  be incomplete from midnight until the next evening's read. If so, a read just after midnight would fix it, as a separate
+  change.
 - **For pi-trmnl issue 77:**
+  - `bins` can leave out a Service after a collection day, until the next read. When `fetched_at` is not later than the
+    last collection date, the dashboard should not treat the list as complete.
   - The contract there does not mention the null `next` or the 503. The dashboard should treat 503 as a failed fetch and
     keep its last good answer.
   - The page's name is "Mixed Recycling (Cans, Plastics & Glass)", not "Mixed Recycling", so the table that shortens the
