@@ -1,3 +1,4 @@
+from contextlib import suppress
 from datetime import datetime
 from email.mime.multipart import MIMEMultipart
 from logging import Logger, getLogger
@@ -43,13 +44,17 @@ class SMTPClient:
         self, sender: str, receivers: str | list[str], message: MIMEMultipart
     ) -> None:
         client = SMTP(self._server, self._port, timeout=SMTP_TIMEOUT_SECONDS)
-        # closing this way ignores a server that accepts the email but never answers
-        # QUIT: raising then would make the caller's retry send the email again
-        with client:
+        try:
             client.starttls()
             if not is_null_or_empty(self._password):
                 client.login(str(self._username), str(self._password))
             client.sendmail(sender, receivers, message.as_string())
+            # the server has accepted the email: raising if it then ends the session
+            # badly would make the caller's retry send it again
+            with suppress(OSError):
+                client.quit()
+        finally:
+            client.close()
 
 
 class NtfyClient:

@@ -23,8 +23,10 @@ def test_mail_server_that_never_answers_does_not_hold_up_the_run_for_ever(
             )
 
 
-def answer_all_but_quit(server: socket.socket, delivered: list[str]) -> None:
-    """Accept one email as a mail server does, then never answer the client's QUIT."""
+def accept_one_email(
+    server: socket.socket, delivered: list[str], quit_reply: bytes
+) -> None:
+    """Accept one email as a mail server does, then answer QUIT with this reply."""
     connection, _ = server.accept()
     with connection, connection.makefile("rwb", buffering=0) as stream:
         stream.write(b"220 ready\r\n")
@@ -35,20 +37,24 @@ def answer_all_but_quit(server: socket.socket, delivered: list[str]) -> None:
                 while stream.readline() != b".\r\n":
                     pass
                 delivered.append("email")
-            if command != b"QUIT":
-                stream.write(b"250 ok\r\n")
+            stream.write(quit_reply if command == b"QUIT" else b"250 ok\r\n")
 
 
-def test_email_is_sent_when_the_mail_server_accepts_it_but_never_says_goodbye(
+NO_REPLY = b""
+
+
+@pytest.mark.parametrize("quit_reply", [NO_REPLY, b"421 closing\r\n"])
+def test_email_is_sent_when_the_mail_server_accepts_it_but_ends_badly(
+    quit_reply: bytes,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Given a mail server that accepts an email and then goes silent
+    # Given a mail server that accepts an email, then goes silent or reports an error
     monkeypatch.setattr("notify.SMTP_TIMEOUT_SECONDS", 0.5)
     monkeypatch.setattr(SMTP, "starttls", lambda self: None)
     delivered: list[str] = []
     with socket.create_server(("127.0.0.1", 0)) as server:
         Thread(
-            target=answer_all_but_quit, args=(server, delivered), daemon=True
+            target=accept_one_email, args=(server, delivered, quit_reply), daemon=True
         ).start()
         port = server.getsockname()[1]
         client = SMTPClient("bins@example.com", None, "127.0.0.1", port)
