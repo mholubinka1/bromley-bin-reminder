@@ -12,9 +12,16 @@ from collection import WasteCollection
 from common.logging import APP_LOGGER_NAME
 from endpoint import start_endpoint
 from latest_collections import LatestCollections
-from support import FRIDAY_EVENING, LONDON, FakeScraper, a_collection, ask, closing
-
-SPARE_PORT = 0
+from support import (
+    FRIDAY_EVENING,
+    LONDON,
+    SPARE_PORT,
+    FakeScraper,
+    a_collection,
+    ask,
+    closing,
+    friday_evening,
+)
 
 
 def an_endpoint(
@@ -25,9 +32,6 @@ def an_endpoint(
 
 def test_dashboard_gets_every_service_collected_on_the_next_date() -> None:
     # Given a read on Friday with two services collected on Tuesday and one on Thursday
-    def clock() -> datetime:
-        return FRIDAY_EVENING
-
     latest = LatestCollections(
         FakeScraper(
             [
@@ -36,12 +40,12 @@ def test_dashboard_gets_every_service_collected_on_the_next_date() -> None:
                 a_collection("Food Waste", day=6),
             ]
         ),
-        clock,
+        friday_evening,
     )
     latest.get_upcoming_collections()
 
     # When the dashboard asks for the next collection
-    with an_endpoint(latest, clock) as server:
+    with an_endpoint(latest, friday_evening) as server:
         answer = ask(server)
 
     # Then it gets Tuesday's services in the page's order, when they were read, and no more
@@ -109,13 +113,12 @@ def test_next_collection_moves_on_when_its_date_passes_without_a_new_read() -> N
 
 def test_dashboard_gets_an_error_when_the_page_has_not_been_read() -> None:
     # Given a bin reminder that has not read the page yet
-    def clock() -> datetime:
-        return FRIDAY_EVENING
-
-    latest = LatestCollections(FakeScraper([a_collection("Food Waste")]), clock)
+    latest = LatestCollections(
+        FakeScraper([a_collection("Food Waste")]), friday_evening
+    )
 
     # When the dashboard asks for the next collection
-    with an_endpoint(latest, clock) as server:
+    with an_endpoint(latest, friday_evening) as server:
         answer = ask(server)
 
     # Then it is told the answer is not available
@@ -125,16 +128,14 @@ def test_dashboard_gets_an_error_when_the_page_has_not_been_read() -> None:
 @pytest.mark.parametrize("days", [[], [1]])
 def test_next_is_null_when_nothing_is_collected_today_or_later(days: list[int]) -> None:
     # Given a read on Friday 2nd that found no collection dated today or later
-    def clock() -> datetime:
-        return FRIDAY_EVENING
-
     latest = LatestCollections(
-        FakeScraper([a_collection("Food Waste", day=day) for day in days]), clock
+        FakeScraper([a_collection("Food Waste", day=day) for day in days]),
+        friday_evening,
     )
     latest.get_upcoming_collections()
 
     # When the dashboard asks for the next collection
-    with an_endpoint(latest, clock) as server:
+    with an_endpoint(latest, friday_evening) as server:
         answer = ask(server)
 
     # Then the read is reported, with no next collection
@@ -144,14 +145,13 @@ def test_next_is_null_when_nothing_is_collected_today_or_later(days: list[int]) 
 
 def test_any_other_path_is_not_found() -> None:
     # Given an endpoint whose page has been read
-    def clock() -> datetime:
-        return FRIDAY_EVENING
-
-    latest = LatestCollections(FakeScraper([a_collection("Food Waste")]), clock)
+    latest = LatestCollections(
+        FakeScraper([a_collection("Food Waste")]), friday_evening
+    )
     latest.get_upcoming_collections()
 
     # When another path is asked for
-    with an_endpoint(latest, clock) as server:
+    with an_endpoint(latest, friday_evening) as server:
         answer = ask(server, "/")
 
     # Then there is nothing there
@@ -192,14 +192,13 @@ def test_failed_read_leaves_the_earlier_answer_in_place() -> None:
 
 def test_a_query_string_does_not_change_the_answer() -> None:
     # Given an endpoint whose page has been read
-    def clock() -> datetime:
-        return FRIDAY_EVENING
-
-    latest = LatestCollections(FakeScraper([a_collection("Food Waste")]), clock)
+    latest = LatestCollections(
+        FakeScraper([a_collection("Food Waste")]), friday_evening
+    )
     latest.get_upcoming_collections()
 
     # When the dashboard adds a query string to avoid a cached answer
-    with an_endpoint(latest, clock) as server:
+    with an_endpoint(latest, friday_evening) as server:
         answer = ask(server, "/collections.json?t=1")
 
     # Then it still gets the next collection
@@ -212,14 +211,11 @@ def test_control_characters_in_a_request_do_not_reach_the_log(
     # Given a running endpoint, with requests logged at debug level
     caplog.set_level(logging.DEBUG, logger=APP_LOGGER_NAME)
 
-    def clock() -> datetime:
-        return FRIDAY_EVENING
-
-    latest = LatestCollections(FakeScraper([]), clock)
+    latest = LatestCollections(FakeScraper([]), friday_evening)
 
     # When a client puts a terminal escape sequence in its request
     with (
-        an_endpoint(latest, clock) as server,
+        an_endpoint(latest, friday_evening) as server,
         socket.create_connection(("127.0.0.1", server.server_port)) as client,
     ):
         client.sendall(b"GET /\x1b[2J HTTP/1.0\r\n\r\n")
@@ -238,12 +234,9 @@ def test_client_that_drops_its_connection_leaves_nothing_on_stderr(
     # Given a running endpoint
     caplog.set_level(logging.DEBUG, logger=APP_LOGGER_NAME)
 
-    def clock() -> datetime:
-        return FRIDAY_EVENING
+    latest = LatestCollections(FakeScraper([]), friday_evening)
 
-    latest = LatestCollections(FakeScraper([]), clock)
-
-    with an_endpoint(latest, clock) as server:
+    with an_endpoint(latest, friday_evening) as server:
         caplog.clear()
 
         # When a client resets its connection part way through a request
@@ -267,7 +260,7 @@ def test_fault_in_the_endpoint_is_logged_as_an_error(
     def broken_clock() -> datetime:
         raise RuntimeError("no time")
 
-    latest = LatestCollections(FakeScraper([]), lambda: FRIDAY_EVENING)
+    latest = LatestCollections(FakeScraper([]), friday_evening)
     latest.get_upcoming_collections()
 
     # When the dashboard asks for the next collection
@@ -277,3 +270,21 @@ def test_fault_in_the_endpoint_is_logged_as_an_error(
     # Then the fault is logged as an error, with its traceback
     [error] = [r for r in app_log.records if r.levelno == logging.ERROR]
     assert error.exc_info is not None
+
+
+def test_client_that_says_nothing_is_disconnected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Given an endpoint that waits only a moment for a request
+    monkeypatch.setattr("endpoint.CONNECTION_TIMEOUT_SECONDS", 0.1)
+    latest = LatestCollections(FakeScraper([]), friday_evening)
+
+    # When a client connects and says nothing
+    with (
+        an_endpoint(latest, friday_evening) as server,
+        socket.create_connection(("127.0.0.1", server.server_port), 5) as client,
+    ):
+        received = client.recv(1)
+
+    # Then the endpoint hangs up, instead of holding a thread for ever
+    assert received == b""

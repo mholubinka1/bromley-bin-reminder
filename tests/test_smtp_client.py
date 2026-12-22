@@ -1,3 +1,4 @@
+import logging
 import socket
 from email.mime.multipart import MIMEMultipart
 from smtplib import SMTP, SMTPServerDisconnected
@@ -43,10 +44,14 @@ def accept_one_email(
 NO_REPLY = b""
 
 
-@pytest.mark.parametrize("quit_reply", [NO_REPLY, b"421 closing\r\n"])
+@pytest.mark.parametrize(
+    ("quit_reply", "logged"), [(NO_REPLY, [logging.WARNING]), (b"421 closing\r\n", [])]
+)
 def test_email_is_sent_when_the_mail_server_accepts_it_but_ends_badly(
     quit_reply: bytes,
+    logged: list[int],
     monkeypatch: pytest.MonkeyPatch,
+    app_log: pytest.LogCaptureFixture,
 ) -> None:
     # Given a mail server that accepts an email, then goes silent or reports an error
     monkeypatch.setattr("notify.SMTP_TIMEOUT_SECONDS", 0.5)
@@ -62,4 +67,6 @@ def test_email_is_sent_when_the_mail_server_accepts_it_but_ends_badly(
         # When an email is sent, then it succeeds, so that it is not sent again
         client.send_mail("bins@example.com", "resident@example.com", MIMEMultipart())
 
+    # and a server that went silent is noted in the log
     assert delivered == ["email"]
+    assert [r.levelno for r in app_log.records] == logged

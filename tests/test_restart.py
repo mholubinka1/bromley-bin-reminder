@@ -13,16 +13,16 @@ from reload import ConfigChangePoller
 from reminder import schedule_reminder_runs
 from schedule import Scheduler
 from support import (
-    FRIDAY_EVENING,
+    LONG_ENOUGH_TO_RESTART_SECONDS,
+    SPARE_PORT,
     FakeScraper,
     RecordingChannel,
     a_collection,
     closing,
+    friday_evening,
     yaml_settings,
 )
 
-SPARE_PORT = 0
-LONG_ENOUGH_TO_RESTART_SECONDS = 0.5
 LONG_AGO = datetime(2020, 1, 1)
 
 
@@ -103,7 +103,7 @@ def test_config_change_during_start_up_waits_for_the_read_and_an_overdue_reminde
         ),
         [RecordingChannel("reminder sent", events)],
         parse_settings(yaml_settings()),
-        lambda: FRIDAY_EVENING,
+        friday_evening,
         SPARE_PORT,
         restart_lock,
     )
@@ -134,7 +134,7 @@ def test_config_change_during_a_reminder_run_waits_for_the_reminder(
         InterruptedScraper([a_collection("Food Waste", day=3)], config_changes),
         [RecordingChannel("reminder sent", events)],
         parse_settings(yaml_settings()),
-        lambda: FRIDAY_EVENING,
+        friday_evening,
     )
     make_daily_run_due(scheduler)
 

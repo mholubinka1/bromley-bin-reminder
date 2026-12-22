@@ -1,6 +1,5 @@
 import logging
 import socket
-from datetime import datetime
 from threading import Lock
 
 import pytest
@@ -9,21 +8,16 @@ from common.settings import parse_settings
 from main import start_up
 from schedule import Scheduler
 from support import (
-    FRIDAY_EVENING,
+    SPARE_PORT,
     FailingScraper,
     FakeScraper,
     RecordingChannel,
     a_collection,
     ask,
     closing,
+    friday_evening,
     yaml_settings,
 )
-
-SPARE_PORT = 0
-
-
-def friday_evening() -> datetime:
-    return FRIDAY_EVENING
 
 
 def test_scheduled_reminder_run_updates_the_answer() -> None:

@@ -35,8 +35,6 @@ def collections_body(reading: Reading, now: datetime) -> bytes:
 
 
 class CollectionsRequestHandler(BaseHTTPRequestHandler):
-    timeout = CONNECTION_TIMEOUT_SECONDS
-
     def __init__(
         self,
         latest: LatestCollections,
@@ -46,6 +44,10 @@ class CollectionsRequestHandler(BaseHTTPRequestHandler):
         self._latest = latest
         self._clock = clock
         super().__init__(*args)  # handles the request, so it must come last
+
+    def setup(self) -> None:
+        self.request.settimeout(CONNECTION_TIMEOUT_SECONDS)
+        super().setup()
 
     def do_GET(self) -> None:
         if self.path.partition("?")[0] != COLLECTIONS_PATH:

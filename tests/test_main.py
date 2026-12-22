@@ -9,9 +9,8 @@ import main
 import pytest
 import yaml
 from schedule import default_scheduler
-from support import a_wasteworks_page, yaml_settings
+from support import LONG_ENOUGH_TO_RESTART_SECONDS, a_wasteworks_page, yaml_settings
 
-LONG_ENOUGH_TO_RESTART_SECONDS = 0.5
 START_UP_READ = 1
 REMINDER_RUN_READ = 2
 

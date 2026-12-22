@@ -19,6 +19,12 @@ from subscription import GardenWasteSubscription
 
 LONDON = ZoneInfo("Europe/London")
 FRIDAY_EVENING = datetime(2026, 10, 2, 18, 0, tzinfo=LONDON)
+SPARE_PORT = 0  # the operating system picks a free one
+LONG_ENOUGH_TO_RESTART_SECONDS = 0.5
+
+
+def friday_evening() -> datetime:
+    return FRIDAY_EVENING
 
 
 def a_collection(service_name: str, day: int = 3) -> WasteCollection:

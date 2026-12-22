@@ -1,4 +1,3 @@
-from contextlib import suppress
 from datetime import datetime
 from email.mime.multipart import MIMEMultipart
 from logging import Logger, getLogger
@@ -51,8 +50,13 @@ class SMTPClient:
             client.sendmail(sender, receivers, message.as_string())
             # the server has accepted the email: raising if it then ends the session
             # badly would make the caller's retry send it again
-            with suppress(OSError):
+            try:
                 client.quit()
+            except OSError:
+                logger.warning(
+                    "The mail server accepted the e-mail but ended the session badly.",
+                    exc_info=True,
+                )
         finally:
             client.close()
 
