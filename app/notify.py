@@ -22,7 +22,7 @@ from subscription import GardenWasteSubscription
 logger: Logger = getLogger(APP_LOGGER_NAME)
 
 NTFY_TIMEOUT_SECONDS = 10
-SMTP_TIMEOUT_SECONDS = 30
+SMTP_TIMEOUT_SECONDS = 60
 
 
 class SMTPClient:
@@ -43,11 +43,13 @@ class SMTPClient:
         self, sender: str, receivers: str | list[str], message: MIMEMultipart
     ) -> None:
         client = SMTP(self._server, self._port, timeout=SMTP_TIMEOUT_SECONDS)
-        client.starttls()
-        if not is_null_or_empty(self._password):
-            client.login(str(self._username), str(self._password))
-        client.sendmail(sender, receivers, message.as_string())
-        client.quit()
+        # closing this way ignores a server that accepts the email but never answers
+        # QUIT: raising then would make the caller's retry send the email again
+        with client:
+            client.starttls()
+            if not is_null_or_empty(self._password):
+                client.login(str(self._username), str(self._password))
+            client.sendmail(sender, receivers, message.as_string())
 
 
 class NtfyClient:

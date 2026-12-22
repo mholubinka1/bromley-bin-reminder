@@ -104,7 +104,8 @@ Firefox and loses the Reminder. The poller and the main thread now share one loc
 - The cost is that a config change waits for the run: normally under a minute, and at worst about 25 minutes for each
   read of the page in it.
 - Every wait inside a run therefore needs a limit, or a config change could never apply. The SMTP connection had none, so
-  it gains a 30-second timeout.
+  it gains a 60-second timeout. A server that accepts the email but never answers `QUIT` counts as sent, so the retry does
+  not send it twice.
 
 A config change replaces the process in place. Python closes the listening socket when that happens, so the new
 process can open the same port. What was read is not saved to disk: the endpoint answers 503 until the read at

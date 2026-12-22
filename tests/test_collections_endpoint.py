@@ -258,3 +258,22 @@ def test_client_that_drops_its_connection_leaves_nothing_on_stderr(
     # Then it is noted in the application log at debug level, and not on stderr
     assert [r.levelno for r in caplog.records] == [logging.DEBUG]
     assert capfd.readouterr().err == ""
+
+
+def test_fault_in_the_endpoint_is_logged_as_an_error(
+    app_log: pytest.LogCaptureFixture,
+) -> None:
+    # Given an endpoint that fails when it works out the answer
+    def broken_clock() -> datetime:
+        raise RuntimeError("no time")
+
+    latest = LatestCollections(FakeScraper([]), lambda: FRIDAY_EVENING)
+    latest.get_upcoming_collections()
+
+    # When the dashboard asks for the next collection
+    with an_endpoint(latest, broken_clock) as server, pytest.raises(OSError):
+        ask(server)
+
+    # Then the fault is logged as an error, with its traceback
+    [error] = [r for r in app_log.records if r.levelno == logging.ERROR]
+    assert error.exc_info is not None

@@ -70,7 +70,11 @@ class CollectionsRequestHandler(BaseHTTPRequestHandler):
 
 class CollectionsServer(ThreadingHTTPServer):
     def handle_error(self, request: Any, client_address: Any) -> None:
-        logger.debug(f"Request from {client_address[0]} failed: {sys.exception()!r}")
+        error = sys.exception()
+        if isinstance(error, OSError):  # the client went away
+            logger.debug(f"Request from {client_address[0]} failed: {error!r}")
+        else:
+            logger.error("Collections endpoint request failed.", exc_info=error)
 
 
 def start_endpoint(
