@@ -4,7 +4,7 @@ import struct
 import time
 from collections.abc import Callable
 from contextlib import AbstractContextManager
-from datetime import datetime
+from datetime import datetime, timedelta
 from http.server import HTTPServer
 
 import pytest
@@ -288,3 +288,26 @@ def test_client_that_says_nothing_is_disconnected(
 
     # Then the endpoint hangs up, instead of holding a thread for ever
     assert received == b""
+
+
+def test_answer_is_dated_when_the_read_finished_not_when_it_started() -> None:
+    # Given a read that starts at 18:00 on Friday and takes five minutes
+    time_now = {"now": FRIDAY_EVENING}
+
+    class SlowScraper(FakeScraper):
+        def get_upcoming_collections(self) -> list[WasteCollection]:
+            time_now["now"] += timedelta(minutes=5)
+            return super().get_upcoming_collections()
+
+    def clock() -> datetime:
+        return time_now["now"]
+
+    latest = LatestCollections(SlowScraper([]), clock)
+    latest.get_upcoming_collections()
+
+    # When the dashboard asks for the next collection
+    with an_endpoint(latest, clock) as server:
+        answer = ask(server)
+
+    # Then the answer is dated 18:05
+    assert answer.json["fetched_at"] == "2026-10-02T18:05:00+01:00"
