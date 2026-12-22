@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from http.server import HTTPServer
+from threading import Lock
 
 import pytest
 from collection import WasteCollection
@@ -48,6 +49,7 @@ def test_scheduled_reminder_run_updates_the_answer() -> None:
         parse_settings(yaml_settings()),
         friday_evening,
         SPARE_PORT,
+        Lock(),
     )
     collections[:] = [a_collection("Food Waste", day=6)]
 
@@ -79,6 +81,7 @@ def test_reminders_are_still_scheduled_when_the_port_is_already_in_use(
             parse_settings(yaml_settings()),
             friday_evening,
             port_in_use,
+            Lock(),
         )
 
     # Then the error is logged and the daily and weekly runs are scheduled without it
@@ -103,6 +106,7 @@ def test_dashboard_has_an_answer_once_the_bin_reminder_has_started() -> None:
         parse_settings(yaml_settings()),
         friday_evening,
         SPARE_PORT,
+        Lock(),
     )
 
     # Then the dashboard gets the next collection, and nothing has been sent
@@ -133,6 +137,7 @@ def test_reminder_runs_are_scheduled_before_the_page_is_read() -> None:
         parse_settings(yaml_settings()),
         friday_evening,
         SPARE_PORT,
+        Lock(),
     )
 
     # Then the page is read once, with the daily and weekly runs already scheduled
@@ -154,6 +159,7 @@ def test_reminders_are_still_scheduled_when_the_page_cannot_be_read_at_start_up(
         parse_settings(yaml_settings()),
         friday_evening,
         SPARE_PORT,
+        Lock(),
     )
 
     # Then the error is logged, the runs are scheduled and the dashboard is told to wait
@@ -161,7 +167,9 @@ def test_reminders_are_still_scheduled_when_the_page_cannot_be_read_at_start_up(
         assert ask(endpoint).status == 503
     errors = [r.getMessage() for r in app_log.records if r.levelno == logging.ERROR]
     assert errors == [
-        "Could not read the WasteWorks page at start-up: "
-        "the next reminder run will try again."
+        (
+            "Could not read the WasteWorks page at start-up: "
+            "the next reminder run will try again."
+        )
     ]
     assert len(scheduler.get_jobs()) == 2

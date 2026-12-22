@@ -64,8 +64,8 @@ A config change replaces the process from the poller's thread, which abandons a 
 
 ### Acceptance criteria
 
-- [ ] Given a Reminder run in progress, when the config file changes, then the process is replaced only after the Reminder has been sent.
-- [ ] Given the start-up read in progress and a Reminder falling due during it, when the config file changes, then the process is replaced only after the read has finished and that Reminder has been sent.
-- [ ] Given nothing is running, when the config file changes, then the process is replaced straight away.
+- [x] Given a Reminder run in progress, when the config file changes, then the process is replaced only after the Reminder has been sent.
+- [x] Given the start-up read in progress and a Reminder falling due during it, when the config file changes, then the process is replaced only after the read has finished and that Reminder has been sent.
+- [x] Given nothing is running, when the config file changes, then the process is replaced straight away.
 
 ---

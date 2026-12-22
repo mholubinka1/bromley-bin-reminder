@@ -9,12 +9,28 @@ from threading import Thread
 from typing import Any
 
 from common.logging import APP_LOGGER_NAME
-from latest_collections import LatestCollections
+from latest_collections import LatestCollections, Reading
 
 logger: Logger = getLogger(APP_LOGGER_NAME)
 
 COLLECTIONS_PATH = "/collections.json"
 CONNECTION_TIMEOUT_SECONDS = 10
+
+
+def collections_body(reading: Reading, now: datetime) -> bytes:
+    collections = reading.next_collection(now)
+    next_collection = None
+    if collections:
+        next_collection = {
+            "date": collections[0].next_collection_date.date().isoformat(),
+            "bins": [c.service_name for c in collections],
+        }
+    return json.dumps(
+        {
+            "fetched_at": reading.fetched_at.isoformat(timespec="seconds"),
+            "next": next_collection,
+        }
+    ).encode()
 
 
 class CollectionsRequestHandler(BaseHTTPRequestHandler):
@@ -38,19 +54,7 @@ class CollectionsRequestHandler(BaseHTTPRequestHandler):
         if reading is None:
             self.send_error(HTTPStatus.SERVICE_UNAVAILABLE)
             return
-        collections = reading.next_collection(self._clock())
-        next_collection = None
-        if collections:
-            next_collection = {
-                "date": collections[0].next_collection_date.date().isoformat(),
-                "bins": [c.service_name for c in collections],
-            }
-        body = json.dumps(
-            {
-                "fetched_at": reading.fetched_at.isoformat(timespec="seconds"),
-                "next": next_collection,
-            }
-        ).encode()
+        body = collections_body(reading, self._clock())
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))

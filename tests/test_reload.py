@@ -1,6 +1,7 @@
 import os
 import time
 from pathlib import Path
+from threading import Lock
 
 import pytest
 from reload import ConfigChangePoller
@@ -13,7 +14,9 @@ def test_a_config_change_replaces_the_process_with_the_restart_command(
     config_file = tmp_path / "config.yml"
     config_file.write_text("a: 1")
     command = ["app", "--config-file", str(config_file)]
-    poller = ConfigChangePoller(path=str(config_file), command=command)
+    poller = ConfigChangePoller(
+        path=str(config_file), command=command, restart_lock=Lock()
+    )
     replaced_with: list[list[str]] = []
 
     def fake_execvp(file: str, args: list[str]) -> None:
