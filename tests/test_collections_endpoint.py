@@ -1,27 +1,24 @@
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+import logging
+import socket
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from datetime import datetime
 from http.server import HTTPServer
 
 import pytest
 from collection import WasteCollection
+from common.logging import APP_LOGGER_NAME
 from endpoint import start_endpoint
 from latest_collections import LatestCollections
-from support import FRIDAY_EVENING, LONDON, FakeScraper, a_collection, ask
+from support import FRIDAY_EVENING, LONDON, FakeScraper, a_collection, ask, closing
 
 SPARE_PORT = 0
 
 
-@contextmanager
 def an_endpoint(
     latest: LatestCollections, clock: Callable[[], datetime]
-) -> Iterator[HTTPServer]:
-    server = start_endpoint(latest, clock, SPARE_PORT)
-    try:
-        yield server
-    finally:
-        server.shutdown()
-        server.server_close()
+) -> AbstractContextManager[HTTPServer]:
+    return closing(start_endpoint(latest, clock, SPARE_PORT))
 
 
 def test_dashboard_gets_every_service_collected_on_the_next_date() -> None:
@@ -189,3 +186,45 @@ def test_failed_read_leaves_the_earlier_answer_in_place() -> None:
         "fetched_at": "2026-10-02T18:00:00+01:00",
         "next": {"date": "2026-10-06", "bins": ["Food Waste"]},
     }
+
+
+def test_a_query_string_does_not_change_the_answer() -> None:
+    # Given an endpoint whose page has been read
+    def clock() -> datetime:
+        return FRIDAY_EVENING
+
+    latest = LatestCollections(FakeScraper([a_collection("Food Waste")]), clock)
+    latest.get_upcoming_collections()
+
+    # When the dashboard adds a query string to avoid a cached answer
+    with an_endpoint(latest, clock) as server:
+        answer = ask(server, "/collections.json?t=1")
+
+    # Then it still gets the next collection
+    assert answer.status == 200
+
+
+def test_control_characters_in_a_request_do_not_reach_the_log(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Given a running endpoint, with requests logged at debug level
+    caplog.set_level(logging.DEBUG, logger=APP_LOGGER_NAME)
+
+    def clock() -> datetime:
+        return FRIDAY_EVENING
+
+    latest = LatestCollections(FakeScraper([]), clock)
+
+    # When a client puts a terminal escape sequence in its request
+    with (
+        an_endpoint(latest, clock) as server,
+        socket.create_connection(("127.0.0.1", server.server_port)) as client,
+    ):
+        client.sendall(b"GET /\x1b[2J HTTP/1.0\r\n\r\n")
+        while client.recv(1024):
+            pass
+
+    # Then the request is logged with the escape sequence made harmless
+    messages = [r.getMessage() for r in caplog.records]
+    assert any("[2J" in message for message in messages)
+    assert not any("\x1b" in message for message in messages)

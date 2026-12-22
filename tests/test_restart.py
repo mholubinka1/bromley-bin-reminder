@@ -17,6 +17,7 @@ from support import (
     FakeScraper,
     RecordingChannel,
     a_collection,
+    closing,
     yaml_settings,
 )
 
@@ -106,9 +107,8 @@ def test_config_change_during_start_up_waits_for_the_read_and_an_overdue_reminde
         SPARE_PORT,
         restart_lock,
     )
-    assert server is not None
-    server.shutdown()
-    server.server_close()
+    with closing(server):
+        pass
 
     # Then it restarts only after the read has finished and the reminder has been sent
     assert config.wait_for_restart()

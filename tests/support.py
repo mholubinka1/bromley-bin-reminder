@@ -1,6 +1,8 @@
 import email
 import json
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from email.message import Message
@@ -253,3 +255,14 @@ def ask(server: HTTPServer, path: str = "/collections.json") -> HttpAnswer:
         )
     finally:
         connection.close()
+
+
+@contextmanager
+def closing(server: HTTPServer | None) -> Iterator[HTTPServer]:
+    """Stop a started server when the test has finished with it."""
+    assert server is not None
+    try:
+        yield server
+    finally:
+        server.shutdown()
+        server.server_close()

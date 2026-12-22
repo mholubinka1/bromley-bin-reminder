@@ -38,7 +38,8 @@ class ConfigChangePoller:
                     # Replace this process in place so the old instance can never
                     # keep running (and writing the shared log file) beside the new one.
                     with self._restart_lock:
-                        os.execvp(self._command[0], self._command)
+                        if self._monitoring:  # not stopped while waiting
+                            os.execvp(self._command[0], self._command)
             except FileNotFoundError:
                 logger.error("Config file not found.")
             except Exception:

@@ -47,7 +47,7 @@ class CollectionsRequestHandler(BaseHTTPRequestHandler):
         super().__init__(*args)  # handles the request, so it must come last
 
     def do_GET(self) -> None:
-        if self.path != COLLECTIONS_PATH:
+        if self.path.partition("?")[0] != COLLECTIONS_PATH:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         reading = self._latest.reading
@@ -62,7 +62,9 @@ class CollectionsRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, format: str, *args: Any) -> None:
-        logger.debug(f"{self.address_string()} {format % args}")
+        # escaped, as the client controls the text: it must not write raw codes to the log
+        message = (format % args).encode("unicode_escape").decode()
+        logger.debug(f"{self.address_string()} {message}")
 
 
 def start_endpoint(

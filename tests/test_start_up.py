@@ -1,9 +1,6 @@
 import logging
 import socket
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import datetime
-from http.server import HTTPServer
 from threading import Lock
 
 import pytest
@@ -18,6 +15,7 @@ from support import (
     RecordingChannel,
     a_collection,
     ask,
+    closing,
     yaml_settings,
 )
 
@@ -26,16 +24,6 @@ SPARE_PORT = 0
 
 def friday_evening() -> datetime:
     return FRIDAY_EVENING
-
-
-@contextmanager
-def closing(server: HTTPServer | None) -> Iterator[HTTPServer]:
-    assert server is not None
-    try:
-        yield server
-    finally:
-        server.shutdown()
-        server.server_close()
 
 
 def test_scheduled_reminder_run_updates_the_answer() -> None:
