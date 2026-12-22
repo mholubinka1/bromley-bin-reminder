@@ -28,4 +28,6 @@ USER sel_user
 COPY app ./app
 ENV ENV_FLAG="docker"
 
+EXPOSE 8080
+
 CMD [ "uv", "run", "--no-sync", "python", "./app/main.py", "--config-file", "/config/config.yml"]

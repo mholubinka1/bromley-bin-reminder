@@ -19,6 +19,29 @@ If the page shows a Garden Waste subscription, the Sunday run also sends a renew
 
 No notice is sent for a household without Garden Waste, or while the page shows a cancellation or a pending subscription. If the renewal date cannot be read from the page, a warning is written to the log instead.
 
+## Next Collection as JSON
+
+`GET /collections.json` returns the next collection date and every Service collected that day, for example for a dashboard. With the provided `docker-compose.yml` it is served on port 8090 of the host (port 8080 in the container), at `http://<host>:8090/collections.json`:
+
+```json
+{
+  "fetched_at": "2026-12-16T18:00:43+00:00",
+  "next": {
+    "date": "2026-12-17",
+    "bins": ["Mixed Recycling (Cans, Plastics & Glass)", "Food Waste"]
+  }
+}
+```
+
+- `fetched_at` is when the WasteWorks page was last read successfully.
+- `next.date` is the earliest collection date that is today or later, in the configured timezone.
+- `next.bins` holds the Services collected on that date, named as on the page.
+- `next` is `null` if the page was read but shows no collection today or later.
+
+The endpoint answers 503 if the page has not been read since the application started, and 404 for any other path. A request never reads the page: the answer comes from what the last scheduled reminder run read, so it can be up to a day old, or older if reads have been failing. A failed read leaves the previous answer in place.
+
+There is no login: anyone on your home network can read the answer. It holds no address or WasteWorks link.
+
 ## Application Setup
 
 ### Logging

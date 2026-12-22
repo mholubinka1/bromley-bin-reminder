@@ -1,9 +1,12 @@
 import email
+import json
 import re
 from dataclasses import dataclass
 from datetime import datetime
 from email.message import Message
 from html.parser import HTMLParser
+from http.client import HTTPConnection
+from http.server import HTTPServer
 from typing import Any
 from unittest.mock import MagicMock
 from zoneinfo import ZoneInfo
@@ -224,3 +227,29 @@ class FixturePageSource:
 
     def render(self, url: str) -> str:
         return self._html
+
+
+@dataclass
+class HttpAnswer:
+    status: int
+    content_type: str | None
+    body: bytes
+
+    @property
+    def json(self) -> Any:
+        return json.loads(self.body)
+
+
+def ask(server: HTTPServer, path: str = "/collections.json") -> HttpAnswer:
+    """Make a real HTTP request to a server running on this machine."""
+    connection = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+    try:
+        connection.request("GET", path)
+        response = connection.getresponse()
+        return HttpAnswer(
+            status=response.status,
+            content_type=response.getheader("Content-Type"),
+            body=response.read(),
+        )
+    finally:
+        connection.close()

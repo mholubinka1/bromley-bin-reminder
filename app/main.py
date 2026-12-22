@@ -1,19 +1,25 @@
 import sys
 import time
 from argparse import ArgumentParser, Namespace
+from collections.abc import Callable
 from datetime import datetime
+from http.server import ThreadingHTTPServer
 from logging import Logger, getLogger
 from threading import Thread
 
 from common.logging import APP_LOGGER_NAME, configure_logging
-from common.settings import load_settings
-from notify import build_channels
+from common.settings import ApplicationSettings, load_settings
+from endpoint import start_endpoint
+from latest_collections import LatestCollections
+from notify import Channel, build_channels
 from reload import ConfigChangePoller
-from reminder import schedule_reminder_runs
-from schedule import default_scheduler, run_pending
+from reminder import CollectionSource, schedule_reminder_runs
+from schedule import Scheduler, default_scheduler, run_pending
 from scraper import SeleniumPageSource, WasteworksScraper
 
 logger: Logger = getLogger(APP_LOGGER_NAME)
+
+ENDPOINT_PORT = 8080
 
 
 def parse_args() -> Namespace:
@@ -21,6 +27,26 @@ def parse_args() -> Namespace:
     parser.add_argument("--config-file", type=str, required=True)
     args = parser.parse_args()
     return args
+
+
+def start_up(
+    scheduler: Scheduler,
+    source: CollectionSource,
+    channels: list[Channel],
+    settings: ApplicationSettings,
+    clock: Callable[[], datetime],
+    port: int,
+) -> ThreadingHTTPServer | None:
+    latest = LatestCollections(source, clock)
+    server: ThreadingHTTPServer | None = None
+    try:
+        server = start_endpoint(latest, clock, port)
+    except OSError:
+        logger.exception(
+            f"Could not open port {port}: continuing without the collections endpoint."
+        )
+    schedule_reminder_runs(scheduler, latest, channels, settings, clock)
+    return server
 
 
 def main() -> None:
@@ -51,8 +77,13 @@ def main() -> None:
     polling_thread.start()
     logger.info(f"Monitoring config file {config_file} for changes.")
 
-    schedule_reminder_runs(
-        default_scheduler, web_scraper, channels, settings, current_time
+    start_up(
+        default_scheduler,
+        web_scraper,
+        channels,
+        settings,
+        current_time,
+        ENDPOINT_PORT,
     )
 
     try:

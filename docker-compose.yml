@@ -5,6 +5,8 @@ services:
     pull_policy: always
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
+    ports:
+      - "8090:8080"
     volumes:
       - /mnt/media/pi-media/containers/bin-reminder/config:/config
       - /mnt/media/pi-media/containers/bin-reminder/log:/logs
