@@ -1,3 +1,5 @@
+> Work complete — PR ready to merge.
+
 # Issues: feature/serve-next-collection-as-json
 
 ## Serve the next collection as JSON from the last read
