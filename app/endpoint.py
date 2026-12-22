@@ -1,4 +1,5 @@
 import json
+import sys
 from collections.abc import Callable
 from datetime import datetime
 from functools import partial
@@ -67,11 +68,17 @@ class CollectionsRequestHandler(BaseHTTPRequestHandler):
         logger.debug(f"{self.address_string()} {message}")
 
 
+class CollectionsServer(ThreadingHTTPServer):
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        logger.debug(f"Request from {client_address[0]} failed: {sys.exception()!r}")
+
+
 def start_endpoint(
     latest: LatestCollections, clock: Callable[[], datetime], port: int
 ) -> ThreadingHTTPServer:
     """Serve on all interfaces in the background; OSError if the port cannot be opened."""
     handler = partial(CollectionsRequestHandler, latest, clock)
-    server = ThreadingHTTPServer(("", port), handler)
+    server = CollectionsServer(("", port), handler)
     Thread(target=server.serve_forever, daemon=True).start()
+    logger.info(f"Serving {COLLECTIONS_PATH} on port {server.server_port}.")
     return server

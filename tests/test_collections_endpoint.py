@@ -1,5 +1,7 @@
 import logging
 import socket
+import struct
+import time
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from datetime import datetime
@@ -228,3 +230,31 @@ def test_control_characters_in_a_request_do_not_reach_the_log(
     messages = [r.getMessage() for r in caplog.records]
     assert any("[2J" in message for message in messages)
     assert not any("\x1b" in message for message in messages)
+
+
+def test_client_that_drops_its_connection_leaves_nothing_on_stderr(
+    capfd: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    # Given a running endpoint
+    caplog.set_level(logging.DEBUG, logger=APP_LOGGER_NAME)
+
+    def clock() -> datetime:
+        return FRIDAY_EVENING
+
+    latest = LatestCollections(FakeScraper([]), clock)
+
+    with an_endpoint(latest, clock) as server:
+        caplog.clear()
+
+        # When a client resets its connection part way through a request
+        with socket.create_connection(("127.0.0.1", server.server_port)) as client:
+            client.sendall(b"GET /collections.json HTTP/1.0\r\n")
+            reset_on_close = struct.pack("ii", 1, 0)
+            client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, reset_on_close)
+        deadline = time.monotonic() + 5
+        while not caplog.records and time.monotonic() < deadline:
+            time.sleep(0.01)
+
+    # Then it is noted in the application log at debug level, and not on stderr
+    assert [r.levelno for r in caplog.records] == [logging.DEBUG]
+    assert capfd.readouterr().err == ""

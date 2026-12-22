@@ -37,7 +37,7 @@ One scheduled execution for a single Period: scrape the WasteWorks page, select 
 _Avoid_: job, task
 
 **Next collection**:
-The earliest date, today or later, with a Waste Collection, and the Services collected then. Worked out when asked for, from the last successful read of the WasteWorks page.
+The earliest date, today or later, with a Waste Collection, and the Services collected then.
 _Avoid_: next bin day, upcoming collection
 
 **Collections endpoint**:

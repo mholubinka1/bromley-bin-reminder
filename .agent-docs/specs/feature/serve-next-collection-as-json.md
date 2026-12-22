@@ -88,7 +88,8 @@ asked. Reading first could cross the reminder time and skip that evening's Remin
 read is sent late, not skipped.
 
 The read at start-up runs on the main thread, so two reads never overlap. It sends no messages. At
-worst, with three attempts of five minutes each, it holds the scheduler up for about 15 minutes.
+worst, with three attempts of about eight minutes each (two to load the page, five to wait for it to render, and the
+browser's own start and stop), it holds the scheduler up for about 25 minutes.
 
 ### Restarts
 
@@ -100,8 +101,10 @@ Firefox and loses the Reminder. The poller and the main thread now share one loc
 - The poller takes it before replacing the process. When nothing is running, a config change applies at once, as now.
 - The lock covers the whole run and not only the read. Otherwise the restart would come as soon as the read ended, just
   before the Reminder was sent.
-- The cost is that a config change waits for the run: normally under a minute, and at worst about 15 minutes for each
+- The cost is that a config change waits for the run: normally under a minute, and at worst about 25 minutes for each
   read of the page in it.
+- Every wait inside a run therefore needs a limit, or a config change could never apply. The SMTP connection had none, so
+  it gains a 30-second timeout.
 
 A config change replaces the process in place. Python closes the listening socket when that happens, so the new
 process can open the same port. What was read is not saved to disk: the endpoint answers 503 until the read at
