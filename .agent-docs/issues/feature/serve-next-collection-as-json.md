@@ -25,9 +25,9 @@ The bin reminder answers `GET /collections.json` with the next collection's date
 - [x] Given a good read followed by a failed one, when the endpoint is asked, then it answers with the earlier collections and `fetched_at`.
 - [x] Given a scheduled Reminder run, when it reads the page, then the endpoint answers with what it read.
 - [x] Given the port is already in use, when the bin reminder starts, then the error is logged and the Reminder runs are still scheduled.
-- [ ] Given the container is started from the compose file, when the host's port 8090 is asked, then the endpoint in the container answers.
+- [x] Given the container is started from the compose file, when the host's port 8090 is asked, then the endpoint in the container answers.
 
-The container criterion is configured but not run: there is no Docker on the development machine. Check it on the Pi after deployment.
+The container criterion was checked on the Pi after deployment on 2026-12-22, using the `pi-desktop` repo's compose file: port 8090 answered 200.
 
 ---
 
